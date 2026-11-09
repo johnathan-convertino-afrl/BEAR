@@ -88,34 +88,6 @@ static struct color colors[256];
 
 #endif  // CMAP256
 
-void writeVRAM(struct s_axi_tft *p_axi_tft, void *p_buffer)
-{
-  uint16_t x_cor = 0;
-  uint16_t y_cor = DOOMGENERIC_RESY;
-  struct color c;
-
-  //Get start address
-  uint32_t *p_vram = (uint32_t *)p_axi_tft->addr;
-  uint8_t *p_temp = (uint8_t *)p_buffer;
-
-  while(y_cor--)
-  {
-    for(x_cor = 0; x_cor < DOOMGENERIC_RESX; x_cor++)
-    {
-      c = colors[p_temp[x_cor]];
-      
-      p_vram[x_cor] = (c.r << 16) |
-                      (c.g <<  8) |
-                      (c.b <<  0);
-    }
-
-    p_temp += DOOMGENERIC_RESX;
-    
-    //update pointer to new x plus offset unused virtual pixes.
-    p_vram += XRES_VIR;
-  }
-}
-
 void I_GetEvent(void);
 
 // The screen buffer; this is modified to draw things to the screen
@@ -350,7 +322,7 @@ void I_FinishUpdate (void)
   // int x_offset, y_offset, x_offset_end;
   // unsigned char *line_in, *line_out;
   
-  // DG_ScreenBuffer_Valid = 1;
+  DG_ScreenBuffer_Valid = 1;
 
   /* Offsets in case FB is bigger than DOOM */
   /* 600 = s_Fb heigt, 200 screenheight */
@@ -374,11 +346,13 @@ void I_FinishUpdate (void)
   
   // DG_ScreenBuffer_Valid++;
   
-  if(gp_axi_tft->iesr.bits.status)
-  {
-    writeVRAM(gp_axi_tft, I_VideoBuffer);
-    gp_axi_tft->iesr.bits.status = 0;
-  }
+  while(DG_ScreenBuffer_Valid) __delay_ms(1);
+  
+  // if(gp_axi_tft->iesr.bits.status)
+  // {
+  //   writeVRAM(gp_axi_tft, I_VideoBuffer);
+  //   gp_axi_tft->iesr.bits.status = 0;
+  // }
   
   // while (y--)
   // {
@@ -389,8 +363,6 @@ void I_FinishUpdate (void)
   
   // DG_ScreenBuffer = line_in;
   // I_VideoBuffer = line_out;
-    
-  // DG_ScreenBuffer_Valid = 0;
 }
 
 //

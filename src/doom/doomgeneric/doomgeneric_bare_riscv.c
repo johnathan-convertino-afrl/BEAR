@@ -82,6 +82,32 @@ static void handleKeyInput(uint32_t keypress)
   prev_keypress = keypress;
 }
 
+void writeVRAM(struct s_axi_tft *p_axi_tft, void *p_buffer)
+{
+  uint16_t x_cor = 0;
+  uint16_t y_cor = DOOMGENERIC_RESY;
+  struct color c;
+
+  //Get start address
+  uint32_t *p_vram = (uint32_t *)p_axi_tft->addr;
+  uint8_t *p_temp = (uint8_t *)p_buffer;
+
+  while(y_cor--)
+  {
+    for(x_cor = 0; x_cor < DOOMGENERIC_RESX; x_cor++)
+    {
+      c = colors[p_temp[x_cor]];
+      
+      p_vram[x_cor] = c;
+    }
+
+    p_temp += DOOMGENERIC_RESX;
+    
+    //update pointer to new x plus offset unused virtual pixes.
+    p_vram += XRES_VIR;
+  }
+}
+
 void DG_Init()
 {
   gp_axi_tft = initAxiTft(TFT_ADDR);
@@ -177,14 +203,16 @@ void riscv_mtvec_mei(void)
 
   claim_num = gp_plic->claim;
 
-  // if(gp_axi_tft->iesr.bits.ie && gp_axi_tft->iesr.bits.status && DG_ScreenBuffer_Valid)
-  // {
-  //   writeVRAM(gp_axi_tft, I_VideoBuffer);
+  if(gp_axi_tft->iesr.bits.ie && gp_axi_tft->iesr.bits.status && DG_ScreenBuffer_Valid)
+  {
+    writeVRAM(gp_axi_tft, I_VideoBuffer);
     
-  handleKeyInput(gp_gpio->data1 & 0x000000FF);
-    
-  //   DG_ScreenBuffer_Valid = 0;
-  // }
+    DG_ScreenBuffer_Valid = 0;
+
+    gp_axi_tft->iesr.bits.status = 0;
+
+    handleKeyInput(gp_gpio->data1 & 0x000000FF);
+  }
 
   gp_plic->claim = claim_num;
 }
