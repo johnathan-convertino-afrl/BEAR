@@ -2,6 +2,7 @@
   * @file     bmpm.h
   * @brief    bitmap to raw conversion
   * @details  Convert 32bit XA8R8G8B images to RAW 32bit images, flips lines.
+  *           this can also convert 16bit r5g6b5 images.
   * @author   Johnathan Convertino (johnathan.convertino.1@us.af.mil)
   * @date     01/13/2026
   * @version

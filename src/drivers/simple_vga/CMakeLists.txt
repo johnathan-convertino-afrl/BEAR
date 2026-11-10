@@ -17,7 +17,7 @@ if(AFRL_DRV_SIMPLE_VGA)
   list(APPEND SIMPLE_VGA_DRV_SRCS src/AFRL/simple_vga.c src/AFRL/simple_vga_map.h)
   
   include_directories(
-    ${CMAKE_SOURCE_DIR}/src/drivers/SIMPLE_VGA/src/AFRL/
+    ${CMAKE_SOURCE_DIR}/src/drivers/simple_vga/src/AFRL/
   )
 endif()
 

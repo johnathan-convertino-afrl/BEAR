@@ -79,7 +79,7 @@ uint32_t bmpmConvertToRaw(void **op_data, uint32_t len)
 //   
 //   *op_data = p_temp;
   
-  if(reverseData(*op_data, newLen, g_bmp_data.width, g_bmp_data.height)) return 0;
+  if(reverseData(*op_data, newLen, g_bmp_data.width, g_bmp_data.height, g_bmp_data.depth/8)) return 0;
   
   return newLen;
   
@@ -152,7 +152,14 @@ uint32_t detectBMP(void const *p_data, uint32_t len)
       case 29:
         g_bmp_data.depth |= ((uint16_t)p_temp[index]) << 8;
         
-        if(g_bmp_data.depth != BMP_32BIT) return 0;
+        switch(g_bmp_data.depth)
+        {
+          case BMP_32BIT:
+          case BMP_16BIT:
+            break;
+          default:
+            return 0;
+        }
       default:
         break;
     }
@@ -162,7 +169,7 @@ uint32_t detectBMP(void const *p_data, uint32_t len)
 }
 
 //reverse data, swap bottom to top and top to bottom.
-int reverseData(void *op_data, uint32_t len, signed int width, signed int height)
+int reverseData(void *op_data, uint32_t len, signed int width, signed int height, uint8_t byte_len)
 {
   uint32_t index;
 
@@ -172,13 +179,13 @@ int reverseData(void *op_data, uint32_t len, signed int width, signed int height
   
   for(index = 0; index < height/2; index++)
   {
-    uint8_t tempData[width * sizeof(uint32_t)];
+    uint8_t tempData[width * byte_len];
     
-    memcpy(tempData, &p_temp[index * width * sizeof(uint32_t)], width * sizeof(uint32_t));
+    memcpy(tempData, &p_temp[index * width * byte_len], width * byte_len);
     
-    memcpy(&p_temp[index * width * sizeof(uint32_t)], &p_temp[len - ((index+1) * width * sizeof(uint32_t))], width * sizeof(uint32_t));
+    memcpy(&p_temp[index * width * byte_len], &p_temp[len - ((index+1) * width * byte_len)], width * byte_len);
     
-    memcpy(&p_temp[len - ((index+1) * width * sizeof(uint32_t))], tempData, width * sizeof(uint32_t));
+    memcpy(&p_temp[len - ((index+1) * width * byte_len)], tempData, width * byte_len);
   }
   
   return 0;

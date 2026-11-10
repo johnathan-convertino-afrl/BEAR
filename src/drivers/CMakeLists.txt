@@ -25,3 +25,7 @@ endif()
 if(XILINX_DRV_AXI_TFT)
   add_subdirectory(axi_tft)
 endif()
+
+if(AFRL_DRV_SIMPLE_VGA)
+  add_subdirectory(simple_vga)
+endif()

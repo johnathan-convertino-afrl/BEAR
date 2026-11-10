@@ -15,13 +15,10 @@
 #include <unistd.h>
 #include <stdbool.h>
 
-#define TFT_XRES      640
-#define TFT_XRES_VIR  1024
-
-struct s_axi_tft *gp_axi_tft = NULL;
-struct s_gpio   *gp_gpio = NULL;
-struct s_plic   *gp_plic = NULL;
-struct s_clint  *gp_clint = NULL;
+struct s_simple_vga *gp_simple_vga = NULL;
+struct s_gpio       *gp_gpio = NULL;
+struct s_plic       *gp_plic = NULL;
+struct s_clint      *gp_clint = NULL;
 
 // Global to hold current timestamp, written in MTI handler.
 static volatile uint64_t timestamp = 0;
@@ -82,37 +79,15 @@ static void handleKeyInput(uint32_t keypress)
   prev_keypress = keypress;
 }
 
-void writeVRAM(struct s_axi_tft *p_axi_tft, void *p_buffer)
-{
-  uint16_t x_cor = 0;
-  uint16_t y_cor = DOOMGENERIC_RESY;
-  struct color c;
-
-  //Get start address
-  uint32_t *p_vram = (uint32_t *)p_axi_tft->addr;
-  uint8_t *p_temp = (uint8_t *)p_buffer;
-
-  while(y_cor--)
-  {
-    for(x_cor = 0; x_cor < DOOMGENERIC_RESX; x_cor++)
-    {
-      c = colors[p_temp[x_cor]];
-      
-      p_vram[x_cor] = c;
-    }
-
-    p_temp += DOOMGENERIC_RESX;
-    
-    //update pointer to new x plus offset unused virtual pixes.
-    p_vram += XRES_VIR;
-  }
-}
-
 void DG_Init()
 {
-  gp_axi_tft = initAxiTft(TFT_ADDR);
+  gp_simple_vga = initSimpleVGA(VGA_ADDR);
 
-  writeAxiTftVRAMconst(gp_axi_tft, 0, 0, 640*480);
+  gp_simple_vga->cr.bits.mode_8bit = 1;
+
+  gp_simple_vga->cr.bits.mode_320p = 1;
+
+  writeSimpleVGAVRAMconst(gp_simple_vga, 0, 320*200*4);
   
   gp_gpio = initGpio(GPIO_ADDR);
 
@@ -134,7 +109,7 @@ void DG_Init()
   
   gp_plic->enable1.bits.i2 = 1;
   
-  setAxiTftIntrEna(gp_axi_tft);
+  gp_simple_vga->cr.bits.vblank_irq_ena = 1;
 }
 
 void DG_SleepMs(uint32_t ms)
@@ -203,13 +178,22 @@ void riscv_mtvec_mei(void)
 
   claim_num = gp_plic->claim;
 
-  if(gp_axi_tft->iesr.bits.ie && gp_axi_tft->iesr.bits.status && DG_ScreenBuffer_Valid)
+  if(gp_simple_vga->cr.bits.vblank_irq_ena && gp_simple_vga->sr.bits.vblank_act && DG_ScreenBuffer_Valid)
   {
-    writeVRAM(gp_axi_tft, I_VideoBuffer);
+    writeSimpleVGAVRAMbuffer(gp_simple_vga, I_VideoBuffer, DOOMGENERIC_RESX * DOOMGENERIC_RESY * 4);
+
+    if(palette_changed)
+    {
+      int i;
+      for(i = 0; i < 256; i++)
+      {
+        gp_simple_vga->pd.reg = colors[i].value;
+      }
+
+      palette_changed = 0;
+    }
     
     DG_ScreenBuffer_Valid = 0;
-
-    gp_axi_tft->iesr.bits.status = 0;
 
     handleKeyInput(gp_gpio->data1 & 0x000000FF);
   }

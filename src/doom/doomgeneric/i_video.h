@@ -20,7 +20,7 @@
 #ifndef __I_VIDEO__
 #define __I_VIDEO__
 
-#include <axi_tft.h>
+#include <simple_vga.h>
 #include "doomtype.h"
 
 // Screen width and height.
@@ -139,11 +139,17 @@ void I_EnableLoadingDisk(void);
 
 void I_EndRead (void);
 
-struct color {
-    uint32_t b:8;
-    uint32_t g:8;
-    uint32_t r:8;
-    uint32_t a:8;
+union color {
+
+    uint32_t value;
+
+    struct
+    {
+    uint8_t b;
+    uint8_t g;
+    uint8_t r;
+    uint8_t a;
+    } channel;
 };
 
 
@@ -168,12 +174,12 @@ extern int aspect_ratio_correct;
 extern int show_diskicon;
 extern int diskicon_readbytes;
 
-extern struct s_axi_tft *gp_axi_tft;
+extern struct s_simple_vga *gp_simple_vga;
 
 #ifdef CMAP256
 
 extern boolean palette_changed;
-extern struct color colors[256];
+extern union color colors[256];
 
 #endif  // CMAP256
 

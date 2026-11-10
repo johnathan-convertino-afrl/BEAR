@@ -79,7 +79,7 @@ int usemouse = 0;
 #ifdef CMAP256
 
 boolean palette_changed;
-struct color colors[256];
+union color colors[256];
 
 #else  // CMAP256
 
@@ -130,75 +130,75 @@ typedef struct
 
 static uint16_t rgb565_palette[256];
 
-void cmap_to_rgb565(uint16_t * out, uint8_t * in, int in_pixels)
-{
-    int i, j;
-    struct color c;
-    uint16_t r, g, b;
+// void cmap_to_rgb565(uint16_t * out, uint8_t * in, int in_pixels)
+// {
+//     int i, j;
+//     struct color c;
+//     uint16_t r, g, b;
+//
+//     for (i = 0; i < in_pixels; i++)
+//     {
+//         c = colors[*in];
+//         r = ((uint16_t)(c.r >> 3)) << 11;
+//         g = ((uint16_t)(c.g >> 2)) << 5;
+//         b = ((uint16_t)(c.b >> 3)) << 0;
+//         *out = (r | g | b);
+//
+//         in++;
+//         for (j = 0; j < fb_scaling; j++) {
+//             out++;
+//         }
+//     }
+// }
 
-    for (i = 0; i < in_pixels; i++)
-    {
-        c = colors[*in]; 
-        r = ((uint16_t)(c.r >> 3)) << 11;
-        g = ((uint16_t)(c.g >> 2)) << 5;
-        b = ((uint16_t)(c.b >> 3)) << 0;
-        *out = (r | g | b);
-
-        in++;
-        for (j = 0; j < fb_scaling; j++) {
-            out++;
-        }
-    }
-}
-
-void cmap_to_fb(uint8_t *out, uint8_t *in, int in_pixels)
-{
-    int i, k;
-    struct color c;
-    uint32_t pix;
-
-    for (i = 0; i < in_pixels; i++)
-    {
-        c = colors[*in];  // R:8 G:8 B:8
-
-        if (s_Fb.bits_per_pixel == 16)
-        {
-            // RGB565 packing
-            uint16_t p = ((c.r & 0xF8) << 8) |
-                         ((c.g & 0xFC) << 3) |
-                         (c.b >> 3);
-
-#ifdef SYS_BIG_ENDIAN
-            p = swapeLE16(p); // can't use SHORT() because this needs to stay unsigned
-#endif
-            for (k = 0; k < fb_scaling; k++) {
-                *(uint16_t *)out = p;
-                out += 2;
-            }
-        }
-        else if (s_Fb.bits_per_pixel == 32)
-        {
-            // Assuming RGBA8888
-            pix = (c.r << s_Fb.red.offset) |
-                  (c.g << s_Fb.green.offset) |
-                  (c.b << s_Fb.blue.offset);
-
-#ifdef SYS_BIG_ENDIAN
-            pix = swapLE32(pix);
-#endif
-            for (k = 0; k < fb_scaling; k++) {
-                *(uint32_t *)out = pix;
-                out += 4;
-            }
-        }
-        else {
-            // no clue how to convert this
-            I_Error("No idea how to convert %ld bpp pixels", s_Fb.bits_per_pixel);
-        }
-
-        in++;
-    }
-}
+// void cmap_to_fb(uint8_t *out, uint8_t *in, int in_pixels)
+// {
+//     int i, k;
+//     struct color c;
+//     uint32_t pix;
+//
+//     for (i = 0; i < in_pixels; i++)
+//     {
+//         c = colors[*in];  // R:8 G:8 B:8
+//
+//         if (s_Fb.bits_per_pixel == 16)
+//         {
+//             // RGB565 packing
+//             uint16_t p = ((c.r & 0xF8) << 8) |
+//                          ((c.g & 0xFC) << 3) |
+//                          (c.b >> 3);
+//
+// #ifdef SYS_BIG_ENDIAN
+//             p = swapeLE16(p); // can't use SHORT() because this needs to stay unsigned
+// #endif
+//             for (k = 0; k < fb_scaling; k++) {
+//                 *(uint16_t *)out = p;
+//                 out += 2;
+//             }
+//         }
+//         else if (s_Fb.bits_per_pixel == 32)
+//         {
+//             // Assuming RGBA8888
+//             pix = (c.r << s_Fb.red.offset) |
+//                   (c.g << s_Fb.green.offset) |
+//                   (c.b << s_Fb.blue.offset);
+//
+// #ifdef SYS_BIG_ENDIAN
+//             pix = swapLE32(pix);
+// #endif
+//             for (k = 0; k < fb_scaling; k++) {
+//                 *(uint32_t *)out = pix;
+//                 out += 4;
+//             }
+//         }
+//         else {
+//             // no clue how to convert this
+//             I_Error("No idea how to convert %ld bpp pixels", s_Fb.bits_per_pixel);
+//         }
+//
+//         in++;
+//     }
+// }
 
 void I_InitGraphics (void)
 {
@@ -402,10 +402,10 @@ void I_SetPalette (byte* palette)
      * map to the right pixel format over here! */
 
     for (i=0; i<256; ++i ) {
-        colors[i].a = 0;
-        colors[i].r = gammatable[usegamma][*palette++];
-        colors[i].g = gammatable[usegamma][*palette++];
-        colors[i].b = gammatable[usegamma][*palette++];
+        colors[i].channel.a = i;
+        colors[i].channel.r = gammatable[usegamma][*palette++];
+        colors[i].channel.g = gammatable[usegamma][*palette++];
+        colors[i].channel.b = gammatable[usegamma][*palette++];
     }
 
 #ifdef CMAP256

@@ -30,25 +30,5 @@ license: MIT
 
 ### Provides
  - initSimpleVGA              - Initializes axi tft structure and device to defaults, no IRQ, 0 output data, ALL outputs.
- - getSimpleVGAVmemAddr       - get axi tft base video memory start address
- - setSimpleVGAVmemAddr       - set axi tft base video memory start address (1 MB aligned)
- - setSimpleVGAirqEnableVBLANK 
- - setSimpleVGAirqEnableVSYNC
- - setSimpleVGAirqEnableHSYNC
- - setSimpleVGAirqDisableVBLANK 
- - setSimpleVGAirqDisableVSYNC
- - setSimpleVGAirqDisableHSYNC
- - setSimpleVGAdisplayBlank
- - setSimpleVGAdisplayVmem
- - setSimpleVGAres320
- - setSimpleVGAres640
- - setSimpleVGAcolor8bit
- - setSimpleVGAcolor16bit
- - getSimpleVGAstatusVBLANK
- - getSimpleVGAstatusVSYNC
- - getSimpleVGAstatusHSYNC
- - getSimpleVGAstatusPAGEREAD
- - getSimpleVGAstatusDMAREAD
- - getSimpleVGAStatus         - get status
  - writeSimpleVGAVmem         - Write buffer data to vram space
  - writeSimpleVGAVmemConst    - Write constant data to vram space
