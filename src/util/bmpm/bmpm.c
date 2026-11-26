@@ -49,7 +49,7 @@ struct
 uint32_t detectBMP(void const *p_data, uint32_t len);
 //swaps rows, as bitmap reverse the bits
 //0 success, -1 failure
-int reverseData(void *op_data, uint32_t len, signed int width, signed int height);
+int reverseData(void *op_data, uint32_t len, signed int width, signed int height, uint8_t byte_len);
 
 
 //convert bitmap data to RAW, if no header detected, or incorrect header, this does nothing.

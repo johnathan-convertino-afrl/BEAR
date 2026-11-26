@@ -56,3 +56,32 @@ void writeSimpleVGAVRAMconst(struct s_simple_vga *p_simple_vga, uint32_t const_d
 {
   memset((uint32_t *)p_simple_vga->addr, const_data, len);
 }
+
+
+// // Write data to vram space
+// void writeSimpleVGAVRAMbuffer(struct s_simple_vga *p_simple_vga, void *p_buffer, uint32_t len)
+// {
+//   int index = 0;
+//   uint32_t *p_vram = (uint32_t *)p_simple_vga->addr;
+//   uint32_t *p_temp = (uint32_t *)p_buffer;
+//   
+//   if(!p_buffer) return;
+//   
+//   for(index = 0; index < len; index++)
+//   {
+//     *(p_vram + index) = *(p_temp + index);
+//   }
+// }
+// 
+// // Write data to vram space
+// void writeSimpleVGAVRAMconst(struct s_simple_vga *p_simple_vga, uint32_t const_data, uint32_t len)
+// {
+//   int index = 0;
+//   
+//   uint32_t *p_vram = (uint32_t *)p_simple_vga->addr;
+//   
+//   for(index = 0; index < len; index++)
+//   {
+//     *(p_vram + index) = const_data;
+//   }
+// }

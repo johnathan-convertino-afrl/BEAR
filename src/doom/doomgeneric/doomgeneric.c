@@ -4,8 +4,10 @@
 #include "z_zone.h"
 #include "doomgeneric.h"
 
-// pixel_t* DG_ScreenBuffer = NULL;
-uint8_t  DG_ScreenBuffer_Valid = 0;
+byte *DG_ScreenBuffer = NULL;
+uint32_t DG_Palette_Colors[256];
+boolean DG_ScreenBuffer_Valid = false;
+boolean DG_Palette_Changed = false;
 
 void M_FindResponseFile(void);
 void D_DoomMain (void);

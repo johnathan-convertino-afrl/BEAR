@@ -2,10 +2,11 @@
 #include "doomkeys.h"
 #include "m_argv.h"
 #include "doomgeneric.h"
-#include "i_video.h"
+// #include "i_video.h"
 
 #include <base.h>
 #include <riscv-csr.h>
+#include <simple_vga.h>
 #include <gpio.h>
 #include <plic.h>
 #include <clint.h>
@@ -87,7 +88,7 @@ void DG_Init()
 
   gp_simple_vga->cr.bits.mode_320p = 1;
 
-  writeSimpleVGAVRAMconst(gp_simple_vga, 0, 320*200*4);
+  writeSimpleVGAVRAMconst(gp_simple_vga, 0, 320*200);
   
   gp_gpio = initGpio(GPIO_ADDR);
 
@@ -180,20 +181,20 @@ void riscv_mtvec_mei(void)
 
   if(gp_simple_vga->cr.bits.vblank_irq_ena && gp_simple_vga->sr.bits.vblank_act && DG_ScreenBuffer_Valid)
   {
-    writeSimpleVGAVRAMbuffer(gp_simple_vga, I_VideoBuffer, DOOMGENERIC_RESX * DOOMGENERIC_RESY * 4);
+    writeSimpleVGAVRAMbuffer(gp_simple_vga, DG_ScreenBuffer, DOOMGENERIC_RESX * DOOMGENERIC_RESY);
 
-    if(palette_changed)
+    if(DG_Palette_Changed)
     {
       int i;
       for(i = 0; i < 256; i++)
       {
-        gp_simple_vga->pd.reg = colors[i].value;
+        gp_simple_vga->pd.reg = DG_Palette_Colors[i];
       }
 
-      palette_changed = 0;
+      DG_Palette_Changed = false;
     }
     
-    DG_ScreenBuffer_Valid = 0;
+    DG_ScreenBuffer_Valid = false;
 
     handleKeyInput(gp_gpio->data1 & 0x000000FF);
   }

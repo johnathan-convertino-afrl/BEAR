@@ -3,6 +3,7 @@
 
 #include <stdlib.h>
 #include <stdint.h>
+#include "doomtype.h"
 
 #ifndef DOOMGENERIC_RESX
 #define DOOMGENERIC_RESX 320
@@ -26,7 +27,10 @@ typedef uint32_t pixel_t;
 
 
 // extern pixel_t* DG_ScreenBuffer;
-extern uint8_t  DG_ScreenBuffer_Valid;
+extern boolean DG_ScreenBuffer_Valid;
+extern boolean DG_Palette_Changed;
+extern byte *DG_ScreenBuffer;
+extern uint32_t DG_Palette_Colors[256];
 
 
 #ifdef __cplusplus

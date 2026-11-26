@@ -37,8 +37,6 @@ rcsid[] = "$Id: i_x.c,v 1.6 1997/02/03 22:45:10 b1 Exp $";
 #include "tables.h"
 #include "doomkeys.h"
 
-#include "doomgeneric.h"
-
 #include <stdbool.h>
 #include <stdlib.h>
 #include <base.h>
@@ -286,7 +284,7 @@ void I_InitGraphics (void)
 
       /* Allocate screen to draw to */
     I_VideoBuffer = (byte *)Z_Malloc (SCREENWIDTH * SCREENHEIGHT, PU_STATIC, NULL);  // For DOOM to draw on
-    // DG_ScreenBuffer = (byte *)Z_Malloc(DOOMGENERIC_RESX * DOOMGENERIC_RESY, PU_STATIC, NULL);
+    DG_ScreenBuffer = (byte *)Z_Malloc(SCREENWIDTH * SCREENHEIGHT, PU_STATIC, NULL);
     screenvisible = true;
 
     extern void I_InitInput(void);
@@ -318,51 +316,9 @@ void I_UpdateNoBlit (void)
 
 void I_FinishUpdate (void)
 {
-  // int y;
-  // int x_offset, y_offset, x_offset_end;
-  // unsigned char *line_in, *line_out;
+  DG_ScreenBuffer_Valid = true;
   
-  DG_ScreenBuffer_Valid = 1;
-
-  /* Offsets in case FB is bigger than DOOM */
-  /* 600 = s_Fb heigt, 200 screenheight */
-  /* 600 = s_Fb heigt, 200 screenheight */
-  /* 2048 =s_Fb width, 320 screenwidth */
-  // y_offset     = (((s_Fb.yres - (SCREENHEIGHT * fb_scaling)) * s_Fb.bits_per_pixel/8)) / 2;
-  // x_offset     = (((s_Fb.xres - (SCREENWIDTH  * fb_scaling)) * s_Fb.bits_per_pixel/8)) / 2; // XXX: siglent FB hack: /4 instead of /2, since it seems to handle the resolution in a funny way
-  // //x_offset     = 0;
-  // x_offset_end = ((s_Fb.xres - (SCREENWIDTH  * fb_scaling)) * s_Fb.bits_per_pixel/8) - x_offset;
-
-  /* DRAW SCREEN */
-  // line_in  = (unsigned char *) I_VideoBuffer;
-  // line_out = (unsigned char *) DG_ScreenBuffer;
-
-  // y = SCREENHEIGHT;
-  
-  // if(gp_axi_tft->iesr.bits.ie && gp_axi_tft->iesr.bits.status)
-  // {
-  //     writeVRAM(gp_axi_tft, I_VideoBuffer);
-  // }
-  
-  // DG_ScreenBuffer_Valid++;
-  
-  while(DG_ScreenBuffer_Valid) __delay_ms(1);
-  
-  // if(gp_axi_tft->iesr.bits.status)
-  // {
-  //   writeVRAM(gp_axi_tft, I_VideoBuffer);
-  //   gp_axi_tft->iesr.bits.status = 0;
-  // }
-  
-  // while (y--)
-  // {
-  //   memcpy(line_out, line_in, SCREENWIDTH); /* fb_width is bigger than Doom SCREENWIDTH... */
-  //   line_out += SCREENWIDTH;
-  //   line_in += SCREENWIDTH;
-  // }
-  
-  // DG_ScreenBuffer = line_in;
-  // I_VideoBuffer = line_out;
+  memcpy(DG_ScreenBuffer, I_VideoBuffer, SCREENWIDTH * SCREENHEIGHT);
 }
 
 //
@@ -406,11 +362,14 @@ void I_SetPalette (byte* palette)
         colors[i].channel.r = gammatable[usegamma][*palette++];
         colors[i].channel.g = gammatable[usegamma][*palette++];
         colors[i].channel.b = gammatable[usegamma][*palette++];
+        
+        DG_Palette_Colors[i] = colors[i].value;
     }
 
 #ifdef CMAP256
 
     palette_changed = true;
+    DG_Palette_Changed = true;
 
 #endif  // CMAP256
 }
