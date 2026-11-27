@@ -50,41 +50,32 @@ rcsid[] = "$Id: i_x.c,v 1.6 1997/02/03 22:45:10 b1 Exp $";
 
 struct FB_BitField
 {
-	uint32_t offset;			/* beginning of bitfield	*/
-	uint32_t length;			/* length of bitfield		*/
+  uint32_t offset;			/* beginning of bitfield	*/
+  uint32_t length;			/* length of bitfield		*/
 };
 
 struct FB_ScreenInfo
 {
-	uint32_t xres;			/* visible resolution		*/
-	uint32_t yres;
-	uint32_t xres_virtual;		/* virtual resolution		*/
-	uint32_t yres_virtual;
+  uint32_t xres;			/* visible resolution		*/
+  uint32_t yres;
+  uint32_t xres_virtual;		/* virtual resolution		*/
+  uint32_t yres_virtual;
 
-	uint32_t bits_per_pixel;		/* guess what			*/
-	
-							/* >1 = FOURCC			*/
-	struct FB_BitField red;		/* bitfield in s_Fb mem if true color, */
-	struct FB_BitField green;	/* else only length is significant */
-	struct FB_BitField blue;
-	struct FB_BitField transp;	/* transparency			*/
+  uint32_t bits_per_pixel;		/* guess what			*/
+
+              /* >1 = FOURCC			*/
+  struct FB_BitField red;		/* bitfield in s_Fb mem if true color, */
+  struct FB_BitField green;	/* else only length is significant */
+  struct FB_BitField blue;
+  struct FB_BitField transp;	/* transparency			*/
 };
 
 static struct FB_ScreenInfo s_Fb;
 int fb_scaling = 1;
 int usemouse = 0;
 
-#ifdef CMAP256
-
 boolean palette_changed;
 union color colors[256];
-
-#else  // CMAP256
-
-static struct color colors[256];
-
-
-#endif  // CMAP256
 
 void I_GetEvent(void);
 
@@ -200,95 +191,46 @@ static uint16_t rgb565_palette[256];
 
 void I_InitGraphics (void)
 {
-    int i, gfxmodeparm;
-    char *mode;
+  int i, gfxmodeparm;
+  char *mode;
 
-	memset(&s_Fb, 0, sizeof(struct FB_ScreenInfo));
-	s_Fb.xres = DOOMGENERIC_RESX;
-	s_Fb.yres = DOOMGENERIC_RESY;
-	s_Fb.xres_virtual = s_Fb.xres;
-	s_Fb.yres_virtual = s_Fb.yres;
+  memset(&s_Fb, 0, sizeof(struct FB_ScreenInfo));
+  s_Fb.xres = DOOMGENERIC_RESX;
+  s_Fb.yres = DOOMGENERIC_RESY;
+  s_Fb.xres_virtual = s_Fb.xres;
+  s_Fb.yres_virtual = s_Fb.yres;
 
-#ifdef CMAP256
+  s_Fb.bits_per_pixel = 8;
 
-	s_Fb.bits_per_pixel = 8;
+  printf("I_InitGraphics: framebuffer: x_res: %ld, y_res: %ld, x_virtual: %ld, y_virtual: %ld, bpp: %ld\n",
+          s_Fb.xres, s_Fb.yres, s_Fb.xres_virtual, s_Fb.yres_virtual, s_Fb.bits_per_pixel);
 
-#else  // CMAP256
+  // printf("I_InitGraphics: framebuffer: RGBA: %ld%ld%ld%ld, red_off: %ld, green_off: %ld, blue_off: %ld, transp_off: %ld\n",
+  //         s_Fb.red.length, s_Fb.green.length, s_Fb.blue.length, s_Fb.transp.length, s_Fb.red.offset, s_Fb.green.offset, s_Fb.blue.offset, s_Fb.transp.offset);
 
-	gfxmodeparm = M_CheckParmWithArgs("-gfxmode", 1);
-
-	if (gfxmodeparm) {
-		mode = myargv[gfxmodeparm + 1];
-	}
-	else {
-		// default to rgba8888 like the old behavior, for compatibility
-		// maybe could warn here?
-		mode = "rgba8888";
-	}
-
-	if (strcmp(mode, "rgba8888") == 0) {
-		// default mode
-		s_Fb.bits_per_pixel = 32;
-
-		s_Fb.blue.length = 8;
-		s_Fb.green.length = 8;
-		s_Fb.red.length = 8;
-		s_Fb.transp.length = 8;
-
-		s_Fb.blue.offset = 0;
-		s_Fb.green.offset = 8;
-		s_Fb.red.offset = 16;
-		s_Fb.transp.offset = 24;
-	}
-
-	else if (strcmp(mode, "rgb565") == 0) {
-		s_Fb.bits_per_pixel = 16;
-
-		s_Fb.blue.length = 5;
-		s_Fb.green.length = 6;
-		s_Fb.red.length = 5;
-		s_Fb.transp.length = 0;
-
-		s_Fb.blue.offset = 11;
-		s_Fb.green.offset = 5;
-		s_Fb.red.offset = 0;
-		s_Fb.transp.offset = 16;
-	}
-	else
-		I_Error("Unknown gfxmode value: %s\n", mode);
+  printf("I_InitGraphics: DOOM screen size: w x h: %d x %d\n", SCREENWIDTH, SCREENHEIGHT);
 
 
-#endif  // CMAP256
-
-    printf("I_InitGraphics: framebuffer: x_res: %ld, y_res: %ld, x_virtual: %ld, y_virtual: %ld, bpp: %ld\n",
-            s_Fb.xres, s_Fb.yres, s_Fb.xres_virtual, s_Fb.yres_virtual, s_Fb.bits_per_pixel);
-
-    // printf("I_InitGraphics: framebuffer: RGBA: %ld%ld%ld%ld, red_off: %ld, green_off: %ld, blue_off: %ld, transp_off: %ld\n",
-    //         s_Fb.red.length, s_Fb.green.length, s_Fb.blue.length, s_Fb.transp.length, s_Fb.red.offset, s_Fb.green.offset, s_Fb.blue.offset, s_Fb.transp.offset);
-
-    printf("I_InitGraphics: DOOM screen size: w x h: %d x %d\n", SCREENWIDTH, SCREENHEIGHT);
-
-
-    i = M_CheckParmWithArgs("-scaling", 1);
-    if (i > 0) {
-        i = atoi(myargv[i + 1]);
-        fb_scaling = i;
-        printf("I_InitGraphics: Scaling factor: %d\n", fb_scaling);
-    } else {
-        fb_scaling = s_Fb.xres / SCREENWIDTH;
-        if ((int)(s_Fb.yres / SCREENHEIGHT) < fb_scaling)
-            fb_scaling = s_Fb.yres / SCREENHEIGHT;
-        printf("I_InitGraphics: Auto-scaling factor: %d\n", fb_scaling);
-    }
+  i = M_CheckParmWithArgs("-scaling", 1);
+  if (i > 0) {
+      i = atoi(myargv[i + 1]);
+      fb_scaling = i;
+      printf("I_InitGraphics: Scaling factor: %d\n", fb_scaling);
+  } else {
+      fb_scaling = s_Fb.xres / SCREENWIDTH;
+      if ((int)(s_Fb.yres / SCREENHEIGHT) < fb_scaling)
+          fb_scaling = s_Fb.yres / SCREENHEIGHT;
+      printf("I_InitGraphics: Auto-scaling factor: %d\n", fb_scaling);
+  }
 
 
-      /* Allocate screen to draw to */
-    I_VideoBuffer = (byte *)Z_Malloc (SCREENWIDTH * SCREENHEIGHT, PU_STATIC, NULL);  // For DOOM to draw on
-    DG_ScreenBuffer = (byte *)Z_Malloc(SCREENWIDTH * SCREENHEIGHT, PU_STATIC, NULL);
-    screenvisible = true;
+    /* Allocate screen to draw to */
+  I_VideoBuffer = (byte *)Z_Malloc (SCREENWIDTH * SCREENHEIGHT, PU_STATIC, NULL);  // For DOOM to draw on
+  DG_ScreenBuffer = (byte *)Z_Malloc(SCREENWIDTH * SCREENHEIGHT, PU_STATIC, NULL);
+  screenvisible = true;
 
-    extern void I_InitInput(void);
-    I_InitInput();
+  extern void I_InitInput(void);
+  I_InitInput();
 }
 
 void I_ShutdownGraphics (void)
@@ -316,9 +258,11 @@ void I_UpdateNoBlit (void)
 
 void I_FinishUpdate (void)
 {
-  DG_ScreenBuffer_Valid = true;
+  DG_ScreenBuffer_Valid = false;
   
   memcpy(DG_ScreenBuffer, I_VideoBuffer, SCREENWIDTH * SCREENHEIGHT);
+  
+  DG_ScreenBuffer_Valid = true;
 }
 
 //
@@ -326,7 +270,7 @@ void I_FinishUpdate (void)
 //
 void I_ReadScreen (byte* scr)
 {
-    memcpy (scr, I_VideoBuffer, SCREENWIDTH * SCREENHEIGHT);
+  memcpy (scr, I_VideoBuffer, SCREENWIDTH * SCREENHEIGHT);
 }
 
 //
@@ -339,39 +283,19 @@ void I_ReadScreen (byte* scr)
 
 void I_SetPalette (byte* palette)
 {
-	int i;
-	//col_t* c;
-
-	//for (i = 0; i < 256; i++)
-	//{
-	//	c = (col_t*)palette;
-
-	//	rgb565_palette[i] = GFX_RGB565(gammatable[usegamma][c->r],
-	//								   gammatable[usegamma][c->g],
-	//								   gammatable[usegamma][c->b]);
-
-	//	palette += 3;
-	//}
+  int i;
+  
+  for (i=0; i<256; ++i ) {
+    colors[i].channel.a = i;
+    colors[i].channel.r = gammatable[usegamma][*palette++];
+    colors[i].channel.g = gammatable[usegamma][*palette++];
+    colors[i].channel.b = gammatable[usegamma][*palette++];
     
+    DG_Palette_Colors[i] = colors[i].value;
+  }
 
-    /* performance boost:
-     * map to the right pixel format over here! */
-
-    for (i=0; i<256; ++i ) {
-        colors[i].channel.a = i;
-        colors[i].channel.r = gammatable[usegamma][*palette++];
-        colors[i].channel.g = gammatable[usegamma][*palette++];
-        colors[i].channel.b = gammatable[usegamma][*palette++];
-        
-        DG_Palette_Colors[i] = colors[i].value;
-    }
-
-#ifdef CMAP256
-
-    palette_changed = true;
-    DG_Palette_Changed = true;
-
-#endif  // CMAP256
+  palette_changed = true;
+  DG_Palette_Changed = true;
 }
 
 // Given an RGB value, find the closest matching palette index.

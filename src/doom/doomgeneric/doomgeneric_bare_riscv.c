@@ -153,20 +153,20 @@ void DG_SetWindowTitle(const char * title)
 
 int main(int argc, char **argv)
 {
-    (void) argv;
-    (void) argc;
+  (void) argv;
+  (void) argc;
 
-    char *emb_argv[] = {"DOOM","-iwad","DOOM1.WAD","-nosound",};
-    int emb_argc = 3;
-    
-    doomgeneric_Create(emb_argc, emb_argv);
+  char *emb_argv[] = {"DOOM","-iwad","DOOM1.WAD","-nosound",};
+  int emb_argc = 3;
+  
+  doomgeneric_Create(emb_argc, emb_argv);
 
-    for (int i = 0; ; i++)
-    {
-        doomgeneric_Tick();
-    }
-    
-    return 0;
+  for(;;)
+  {
+    doomgeneric_Tick();
+  }
+  
+  return 0;
 }
 
 #pragma GCC push_options
@@ -179,10 +179,15 @@ void riscv_mtvec_mei(void)
 
   claim_num = gp_plic->claim;
 
-  if(gp_simple_vga->cr.bits.vblank_irq_ena && gp_simple_vga->sr.bits.vblank_act && DG_ScreenBuffer_Valid)
+  if(gp_simple_vga->cr.bits.vblank_irq_ena && gp_simple_vga->sr.bits.vblank_act)
   {
-    writeSimpleVGAVRAMbuffer(gp_simple_vga, DG_ScreenBuffer, DOOMGENERIC_RESX * DOOMGENERIC_RESY);
-
+    if(DG_ScreenBuffer_Valid)
+    {
+      writeSimpleVGAVRAMbuffer(gp_simple_vga, DG_ScreenBuffer, DOOMGENERIC_RESX * DOOMGENERIC_RESY);
+      
+      DG_ScreenBuffer_Valid = false;
+    }
+    
     if(DG_Palette_Changed)
     {
       int i;
@@ -194,8 +199,6 @@ void riscv_mtvec_mei(void)
       DG_Palette_Changed = false;
     }
     
-    DG_ScreenBuffer_Valid = false;
-
     handleKeyInput(gp_gpio->data1 & 0x000000FF);
   }
 
